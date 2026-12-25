@@ -202,3 +202,7 @@ export async function generateAllEmbeddings(
 
     return updatedNotes;
 }
+
+export function searchCurrentNotes(query: string, notes: Note[]): SearchResult[] {
+    return query.trim() ? semanticSearch(query, notes) : [];
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { loadSettings, saveSettings, generateTitle, checkAIStatus, type Settings } from "@/lib/settings";
 import { getTranslations, type Translations, type Locale } from "@/lib/i18n";
 import {
@@ -15,7 +15,7 @@ import {
   cosineSimilarity,
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
-import { semanticSearch, type SearchResult } from "@/lib/search";
+import { searchCurrentNotes } from "@/lib/search";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -62,7 +62,10 @@ export default function Home() {
   const [askAnswer, setAskAnswer] = useState("");
   const [isAsking, setIsAsking] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const searchResults = useMemo(
+    () => searchCurrentNotes(searchQuery, notes),
+    [searchQuery, notes],
+  );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -485,14 +488,7 @@ export default function Home() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  if (e.target.value.trim()) {
-                    setSearchResults(semanticSearch(e.target.value, notes));
-                  } else {
-                    setSearchResults([]);
-                  }
-                }}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={settings.locale === "zh" ? "搜索笔记..." : "Search notes..."}
                 className="w-full bg-transparent text-base outline-none placeholder:text-secondary/50"
               />
